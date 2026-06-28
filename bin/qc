@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+has_positional=false
+filtered=()
+
+mix preflight
+
+for arg in "$@"; do
+  if [ "$arg" = "--all" ]; then
+    exec mix test "${filtered[@]}"
+  fi
+  if [ "${arg:0:1}" != "-" ]; then
+    has_positional=true
+  fi
+  filtered+=("$arg")
+done
+
+if [ "$has_positional" = true ]; then
+  exec mix test "$@"
+fi
+
+echo "Failed tests:"
+mix test --failed --no-compile --formatter ExUnitNDJSONFormatter
+
+echo "Stale tests:"
+mix test --stale --no-compile --formatter ExUnitNDJSONFormatter
